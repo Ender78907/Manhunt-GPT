@@ -1,0 +1,13 @@
+# Generated build artifacts
+/ManhuntGPT-*.jar
+/build/
+/target/
+/out/
+*.class
+
+# IDE and OS files
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
