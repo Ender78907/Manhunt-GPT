@@ -1,0 +1,22 @@
+{
+  "criteria": {
+    "kill_speedrunner": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": {
+          "type": "minecraft:player",
+          "nbt": "{Tags:[\"mh_speedrunner\"]}"
+        },
+        "player": {
+          "nbt": "{Tags:[\"mh_hunter\"]}"
+        }
+      }
+    }
+  },
+  "rewards": {
+    "function": "mh:end_hunters_win"
+  },
+  "display": {
+    "hidden": true
+  }
+}

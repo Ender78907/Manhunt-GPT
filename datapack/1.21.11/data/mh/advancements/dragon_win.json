@@ -1,0 +1,21 @@
+{
+  "criteria": {
+    "kill_dragon": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": {
+          "type": "minecraft:ender_dragon"
+        },
+        "player": {
+          "nbt": "{Tags:[\"mh_speedrunner\"]}"
+        }
+      }
+    }
+  },
+  "rewards": {
+    "function": "mh:end_runner_win_dragon"
+  },
+  "display": {
+    "hidden": true
+  }
+}
