@@ -1,0 +1,16 @@
+# Para un servidor dedicado a Manhunt. Los espectadores no participan.
+# Con false, cualquiera con manhunt.start puede reiniciar el progreso de TODO el grupo.
+confirmacion: true
+segundos-para-confirmar: 60
+# El reinicio es permanente. No se restauran inventarios ni avances al terminar.
+borrar-inventarios: true
+reiniciar-avances: true
+# Meta inicial. 1 = Nether, 2 = End, 3 = matar al dragón.
+meta: 2
+# Vacío selecciona el primer mundo normal del servidor.
+mundo: ''
+radio: 1000000
+intentos-de-busqueda: 24
+segundos-de-ventaja: 20
+# Los comandos /mh siempre funcionan. Desactivá esto si usás mh_goal o mh_start para otra cosa.
+triggers: true

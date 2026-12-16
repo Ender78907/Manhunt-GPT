@@ -1,0 +1,22 @@
+name: ManhuntGPT
+version: '1.0.0'
+main: ar.santi.manhunt.Manhunt
+api-version: '26.4'
+author: Enderman78908
+description: Adaptación de Manhunt GPT para Paper 26.4
+website: https://www.curseforge.com/minecraft/data-packs/manhunt-datapack
+commands:
+  manhunt:
+    aliases: [mh]
+    description: Control de la partida de Manhunt
+    usage: /mh [goal <1|2|3>|start|listo|cancelar|estado|brujula|stop]
+permissions:
+  manhunt.start:
+    description: Proponer partidas
+    default: true
+  manhunt.goal:
+    description: Elegir la meta antes de empezar
+    default: true
+  manhunt.admin:
+    description: Detener la partida
+    default: op
