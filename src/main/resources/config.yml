@@ -7,6 +7,13 @@ borrar-inventarios: true
 reiniciar-avances: true
 # Meta inicial. 1 = Nether, 2 = End, 3 = matar al dragón.
 meta: 2
+# Regenera toda la dimensión del End vanilla al comenzar cada partida confirmada.
+# Se conserva una copia de cada End anterior en world/manhunt-end-backups/.
+# El terreno, construcciones, entidades, cofres, islas y batalla se reinician.
+reiniciar-end: true
+# En partidas de meta 3, revive al llegar al End si el dragón ya fue derrotado.
+# Usa la ceremonia normal de Minecraft sin exigir cristales a los jugadores.
+revivir-dragon: true
 # Vacío selecciona el primer mundo normal del servidor.
 mundo: ''
 radio: 1000000

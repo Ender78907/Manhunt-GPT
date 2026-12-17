@@ -1,5 +1,5 @@
 name: ManhuntGPT
-version: '1.0.0'
+version: '1.0.1'
 main: ar.santi.manhunt.Manhunt
 api-version: '26.4'
 author: Enderman78908
