@@ -18,5 +18,5 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 javac -proc:none -encoding UTF-8 --release 25 -classpath "$api:$cp_path" -d "$tmp" src/main/java/ar/santi/manhunt/*.java
 cp src/main/resources/* LICENSE "$tmp/"
-jar cf ManhuntGPT-1.0.0.jar -C "$tmp" .
+jar cf ManhuntGPT-1.0.1.jar -C "$tmp" .
 echo "Compilación lista"
