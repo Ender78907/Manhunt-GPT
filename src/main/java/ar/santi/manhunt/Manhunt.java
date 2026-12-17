@@ -2,6 +2,7 @@ package ar.santi.manhunt;
 
 import static ar.santi.manhunt.Round.*;
 
+import java.io.IOException;
 import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.logging.Level;
@@ -10,6 +11,7 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.*;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.block.Block;
+import org.bukkit.boss.DragonBattle;
 import org.bukkit.command.*;
 import org.bukkit.entity.*;
 import org.bukkit.event.*;
@@ -26,6 +28,7 @@ public class Manhunt extends JavaPlugin implements Listener {
   private Goal goal;
   private Tracker tracker;
   private World surface;
+  private World endToReset;
   private Location origin;
   private Objective goalTrigger, startTrigger;
   private int clock;
@@ -252,6 +255,8 @@ public class Manhunt extends JavaPlugin implements Listener {
     List<String> reset = new ArrayList<>();
     if (getConfig().getBoolean("borrar-inventarios", true)) reset.add("inventarios");
     if (getConfig().getBoolean("reiniciar-avances", true)) reset.add("avances");
+    if (getConfig().getBoolean("reiniciar-end", true))
+      say("¡Atención! Al empezar se regenerará todo el End (terreno, construcciones y dragón).");
     if (!reset.isEmpty())
       say(
           "¡Atención! Al empezar se borran permanentemente los "
@@ -364,6 +369,26 @@ public class Manhunt extends JavaPlugin implements Listener {
       finish("Cambió el grupo antes de empezar.");
       return;
     }
+    if (getConfig().getBoolean("reiniciar-end", true)) {
+      endToReset = Bukkit.getWorld(EndReset.KEY);
+      if (endToReset == null && round.goal != Goal.NETHER) {
+        finish("El End vanilla no está cargado; revisá la configuración del servidor.");
+        return;
+      }
+      if (endToReset != null) {
+        if (endToReset.getPlayers().stream().anyMatch(p -> !member(p))) {
+          finish("No se puede reiniciar el End mientras haya espectadores u otros jugadores allí.");
+          return;
+        }
+        try {
+          EndReset.dimensionPath(endToReset);
+        } catch (IOException e) {
+          getLogger().log(Level.WARNING, "No hay una ruta segura para el End", e);
+          finish("No se pudo preparar el reinicio del End. Revisá la consola.");
+          return;
+        }
+      }
+    }
     round.phase = Phase.TP;
     for (Player p : players) {
       p.closeInventory();
@@ -371,6 +396,29 @@ public class Manhunt extends JavaPlugin implements Listener {
       p.eject();
       p.setVelocity(new Vector());
       p.setFallDistance(0);
+    }
+    say("Punto encontrado. Teletransportando por turnos…");
+  }
+
+  private void completePreparation() {
+    if (endToReset != null) {
+      say("Reiniciando todo el End…");
+      try {
+        EndReset.reset(endToReset, getLogger());
+      } catch (IOException e) {
+        getLogger().log(Level.SEVERE, "No se pudo regenerar el End", e);
+        finish("No se pudo reiniciar el End. Se canceló la partida antes de borrar inventarios.");
+        return;
+      }
+      endToReset = null;
+      say("End regenerado. El dragón y las estructuras vuelven a su estado inicial.");
+    }
+    var players = online();
+    if (players.size() != round.players.size() || !players.stream().allMatch(this::eligible)) {
+      finish("Falta un participante.");
+      return;
+    }
+    for (Player p : players) {
       if (getConfig().getBoolean("borrar-inventarios", true)) {
         p.getInventory().clear();
         p.setItemOnCursor(null);
@@ -386,7 +434,9 @@ public class Manhunt extends JavaPlugin implements Listener {
       clearEffects(p);
       p.setFireTicks(0);
     }
-    say("Punto encontrado. Teletransportando por turnos…");
+    round.phase = Phase.SETTLE;
+    round.ticks = 60;
+    say("Todos en posición. Empezamos en 3 segundos.");
   }
 
   private void clearEffects(Player p) {
@@ -415,11 +465,7 @@ public class Manhunt extends JavaPlugin implements Listener {
     }
     if (round != active) return;
     p.setFallDistance(0);
-    if (active.next == active.players.size()) {
-      active.phase = Phase.SETTLE;
-      active.ticks = 60;
-      say("Todos en posición. Empezamos en 3 segundos.");
-    }
+    if (active.next == active.players.size()) completePreparation();
   }
 
   private void assign() {
@@ -454,6 +500,21 @@ public class Manhunt extends JavaPlugin implements Listener {
       return;
     }
     if (checkDimension(r)) return;
+    if (clock % 20 == 0
+        && round.goal == Goal.DRAGON
+        && getConfig().getBoolean("revivir-dragon", true)) {
+      // Let vanilla load and tick the arena when a participant visits the End.
+      Set<World> checked = new HashSet<>();
+      for (Player p : online()) {
+        World world = p.getWorld();
+        if (p.isDead()
+            || world.getEnvironment() != World.Environment.THE_END
+            || !world.isChunkLoaded(0, 0)
+            || !checked.add(world)) continue;
+        if (reviveDragon(world.getEnderDragonBattle()))
+          say("El dragón del End está reviviendo automáticamente.");
+      }
+    }
     if (round.releaseTick()) say("¡Cazadores liberados!");
     if (clock % 10 != 0) return;
     for (Player p : online())
@@ -463,6 +524,16 @@ public class Manhunt extends JavaPlugin implements Listener {
           p.sendActionBar(
               Component.text("Salís en " + ((round.freeze + 19) / 20) + " s", NamedTextColor.GOLD));
       }
+  }
+
+  // Paper supports the native respawn sequence without player-supplied crystals.
+  // It also checks the actual fight state: a missing/unloaded dragon is not enough.
+  static boolean reviveDragon(DragonBattle battle) {
+    return battle != null
+        && battle.hasBeenPreviouslyKilled()
+        && battle.getRespawnPhase() == DragonBattle.RespawnPhase.NONE
+        && battle.getEnderDragon() == null
+        && battle.initiateRespawn(List.of());
   }
 
   private boolean checkDimension(Player p) {
@@ -489,6 +560,7 @@ public class Manhunt extends JavaPlugin implements Listener {
       surface.removePluginChunkTicket(origin.getBlockX() >> 4, origin.getBlockZ() >> 4, this);
     origin = null;
     surface = null;
+    endToReset = null;
     if (ended.phase == Phase.RUN)
       for (UUID id : ended.players) {
         Player p = Bukkit.getPlayer(id);
