@@ -31,6 +31,17 @@ public class CheckPaper {
               file.getInputStream(file.getEntry("config.yml")),
               java.nio.charset.StandardCharsets.UTF_8));
       assert config.getBoolean("confirmacion") && config.getInt("meta") == 2;
+      assert config.getBoolean("revivir-dragon") && config.getBoolean("reiniciar-end");
+      assert meta.getPermissions().stream()
+          .anyMatch(
+              p ->
+                  p.getName().equals("manhunt.start")
+                      && p.getDefault() == org.bukkit.permissions.PermissionDefault.TRUE);
+      assert meta.getPermissions().stream()
+          .anyMatch(
+              p ->
+                  p.getName().equals("manhunt.goal")
+                      && p.getDefault() == org.bukkit.permissions.PermissionDefault.TRUE);
       System.out.println("Valid handlers: " + count + " • Paper API " + ApiVersion.CURRENT);
     }
   }
